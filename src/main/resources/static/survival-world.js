@@ -16,7 +16,7 @@ export const SURVIVAL_REGIONS = { A: [0, 0], B: [-5.8, -4.4], C: [6.2, -4.5], D:
 const REGIONS = SURVIVAL_REGIONS;
 // Keep supporting actors clear of the close-up camera and the caption.
 const DEMO_MARKS = { ...REGIONS, C: [7.68, -2.25], E: [-6.36, 1.88] };
-const PALETTE = [0x697d65, 0x9b805e, 0x687b80, 0x867c65, 0x5b7166, 0x858c73, 0x817968, 0x6c767b];
+const PALETTE = [0xff680b, 0xfff7df, 0x05c6af, 0xffbf14, 0xb85dff, 0xf14267, 0x1582fb, 0x88d030];
 
 // Pack rigid, opaque panels into one vertex-coloured mesh per moving part.
 // Keep joints, glass, LEDs, textured surfaces and instanced plants independent.
@@ -302,64 +302,92 @@ function shell(parent, size, radius, material, at) {
   return mesh(parent, g, material, at);
 }
 
-function limb(parent, x, y, length, width, upperMaterial, lowerMaterial, handMaterial, leg = false) {
+function limb(parent, x, y, length, paint, graphite, ivory, leg = false) {
   const joint = new THREE.Group(); joint.position.set(x, y, 0); parent.add(joint);
-  capsule(joint, width, length, upperMaterial, [0, -length / 2, 0]);
   const bend = new THREE.Group(); bend.position.y = -length; joint.add(bend);
-  capsule(bend, width * .86, length * .95, lowerMaterial, [0, -length * .475, 0]);
-  const end = capsule(bend, width * .85, width * 2.3, handMaterial, [0, -length * .98, leg ? .055 : .012]);
-  if (leg) { end.rotation.x = Math.PI / 2; end.scale.set(1.2, 1.5, .75); }
-  return { joint, bend, end };
+  const w = leg ? .205 : .17;
+  for (const part of [joint, bend]) {
+    sphere(part, w * .53, graphite, [0, 0, 0], 12);
+    shell(part, [w, length * .77, w], w * .35, part === joint && leg ? ivory : paint, [0, -length * .51, 0]);
+  }
+  const tip = new THREE.Group(); tip.position.y = -length; bend.add(tip);
+  if (leg) shell(tip, [.28, .18, .39], .08, graphite, [0, 0, .065]);
+  else shell(tip, [.18, .2, .19], .085, graphite, [0, 0, .02]);
+  if (leg) shell(tip, [.275, .14, .32], .065, paint, [0, .055, .095]);
+  else sphere(bend, .054, ivory, [-Math.sign(x) * .068, -length, .08], 10);
+  packPanels(joint); packPanels(bend); packPanels(tip);
+  return { joint, bend, tip };
 }
 
 export function createSurvivor(parent, player) {
   const root = new THREE.Group(); parent.add(root);
-  const hipHeight = .94, hips = new THREE.Group(); hips.position.y = hipHeight; root.add(hips);
+  const shade = contact(parent, 0, 0, 1.46, 1.01, .65);
+  const hipHeight = .79, hips = new THREE.Group(); hips.position.y = hipHeight; root.add(hips);
   const torso = new THREE.Group(); hips.add(torso);
-  const color = PALETTE[Math.max(0, Number(player.seatNo || 1) - 1) % PALETTE.length];
-  const jacket = cloth(color), trousers = cloth(0x495342), boots = cloth(0x3e453b), skin = cloth(0xd5b69a, { roughness: .8 });
-  const chest = capsule(torso, .207, .58, jacket, [0, .3, 0]); chest.scale.set(1.2, 1, .75);
-  box(hips, [.38, .14, .25], trousers, [0, 0, 0]);
-  const head = new THREE.Group(); head.position.y = .85; torso.add(head);
-  const skull = sphere(head, .175, skin, [0, 0, 0], 22); skull.scale.set(.87, 1.13, .85);
-  const hair = sphere(head, .178, cloth(0x514b3c), [0, .07, -.03]); hair.scale.set(.88, .58, .95);
-  const capMaterial = cloth(Number(player.seatNo) % 2 ? 0x6f7e62 : 0x9a8c71);
-  mesh(head, new THREE.SphereGeometry(.185, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), capMaterial, [0, .03, 0]);
-  box(head, [.29, .028, .14], capMaterial, [0, .052, .15]);
-  for (const sign of [-1, 1]) {
-    sphere(head, .011, cloth(0x343d35), [sign * .059, .007, .143], 8);
-    sphere(head, .032, skin, [sign * .152, -.005, 0], 10);
-  }
-  const nose = sphere(head, .025, skin, [0, -.022, .162], 10); nose.scale.y = .75;
-  const arms = [-1, 1].map(sign => limb(torso, sign * .255, .53, .3, .071, jacket, jacket, skin));
-  const legs = [-1, 1].map(sign => limb(hips, sign * .12, 0, .43, .084, trousers, trousers, boots, true));
-  arms.forEach((arm, index) => {
-    capsule(arm.joint, .075, .13, jacket, [0, -.04, 0]);
-    box(torso, [.043, .42, .025], cloth(0x46513f), [(index ? 1 : -1) * .15, .32, .16]);
+  const seat = Math.max(0, Number(player.seatNo || 1) - 1);
+  const enamel = color => cloth(color, { roughness: .32, metalness: .16 });
+  const paint = enamel(PALETTE[seat % PALETTE.length]), graphite = enamel(0x192b40);
+  const ivory = enamel(0xfff4d6), glass = cloth(0x07172c, { roughness: .19, metalness: .32 });
+  const led = new THREE.MeshBasicMaterial({ color: 0x64fff6, toneMapped: false });
+  shell(hips, [.46, .21, .345], .095, graphite, [0, .02, 0]);
+  shell(torso, [.57, .5, .425], .14, paint, [0, .315, 0]);
+  shell(torso, [.37, .2, .08], .039, graphite, [0, .34, .196]);
+  for (let i = -1; i <= 1; i++) box(torso, [.055, .075, .012], led, [i * .085, .34, .239]);
+  shell(torso, [.5, .46, .26], .1, enamel(0x13626a), [0, .27, -.275]);
+  shell(torso, [.4, .15, .09], .044, ivory, [0, .36, -.39]);
+  const head = new THREE.Group(); head.position.y = .91; torso.add(head);
+  shell(head, [.91, .71, .735], .275, paint, [0, 0, 0]);
+  shell(head, [.82, .553, .325], .157, graphite, [0, -.015, .232]);
+  shell(head, [.765, .501, .277], .136, glass, [0, -.015, .265]);
+  const eyes = [-1, 1].map(sign => {
+    const ear = mesh(head, new THREE.CylinderGeometry(.156, .156, .115, 24), graphite, [sign * .45, 0, 0]);
+    ear.rotation.z = Math.PI / 2;
+    mesh(head, new THREE.TorusGeometry(.106, .016, 6, 24), led, [sign * .51, 0, 0]).rotation.y = Math.PI / 2;
+    return capsule(head, .039, .148, led, [sign * .148, .015, .405]);
   });
-  box(torso, [.34, .41, .17], cloth(0x657357), [0, .32, -.21]);
-  box(torso, [.22, .14, .06], cloth(0x56654b), [0, .22, -.31]);
-  for (const x of [-.11, .11]) box(torso, [.11, .12, .025], cloth(color).clone(), [x, .23, .162]);
-  box(torso, [.075, .11, .018], cloth(0xd6c9a7), [-.1, .43, .167]);
-  const equipment = new THREE.Group(); torso.add(equipment);
-  if (player.armed || player.weaponName) {
-    box(equipment, [.08, .1, .48], cloth(0x344239, { metalness: .15 }), [.29, .27, .17]);
-    box(equipment, [.04, .05, .25], cloth(0x28372e), [.29, .28, .48]);
+  const smile = mesh(head, new THREE.TorusGeometry(.066, .012, 6, 16, 2.04), led, [0, -.057, .404]);
+  if (seat % 2 === 0) {
+    capsule(head, .019, .196, graphite, [-.226, .39, 0]).rotation.z = .27;
+    sphere(head, .057, led, [-.25, .49, 0]);
+  } else {
+    for (const sign of [-1, 1]) shell(head, [.12, .19, .13], .05, graphite, [sign * .245, .34, -.025]).rotation.z = -sign * .42;
   }
-  return { root, hips, torso, head, arms, legs, hipHeight, player };
+  const arms = [-1, 1].map(sign => limb(torso, sign * .363, .425, .305, paint, graphite, ivory));
+  const legs = [-1, 1].map(sign => limb(hips, sign * .151, 0, .35, paint, graphite, ivory, true));
+  packPanels(head); packPanels(torso);
+  const equipment = new THREE.Group(); torso.add(equipment);
+  box(equipment, [.08, .1, .48], cloth(0x344239, { metalness: .15 }), [.29, .27, .17]);
+  box(equipment, [.04, .05, .25], cloth(0x28372e), [.29, .28, .48]);
+  equipment.visible = Boolean(player.armed || player.weaponName);
+  return { root, hips, torso, head, arms, legs, equipment, hipHeight, player, eyes, smile, led, shade };
 }
 
-export function resetPose(actor) {
+function expression(actor, tired, time, still, alert = false) {
+  const blink = !still && (time + actor.player.seatNo * .72) % 4 < .13;
+  actor.eyes.forEach((eye, i) => {
+    eye.scale.y = blink ? .09 : tired ? .57 : alert ? .7 : 1;
+    eye.rotation.z = (i ? -1 : 1) * (tired ? .95 : alert ? -.55 : 0);
+  });
+  actor.smile.rotation.z = tired ? .55 : 3.69;
+  actor.smile.scale.y = alert ? .24 : 1;
+  actor.smile.position.y = tired ? -.155 : -.055;
+  actor.led.color.set(tired ? 0xffbb48 : 0x64fff6);
+}
+
+export function resetPose(actor, time = 0, still = true) {
+  expression(actor, actor.player.status === 'DOWNED', time, still);
+  if (actor.player.status === 'ELIMINATED') actor.led.color.set(0x455461);
   actor.hips.position.y = actor.hipHeight; actor.torso.rotation.set(0, 0, 0); actor.head.rotation.set(0, 0, 0);
   actor.root.rotation.z = 0;
   actor.arms.forEach((arm, i) => { arm.joint.rotation.set(0, 0, (i ? 1 : -1) * .075); arm.bend.rotation.set(-.12, 0, 0); });
-  actor.legs.forEach(leg => { leg.joint.rotation.set(0, 0, 0); leg.bend.rotation.set(.025, 0, 0); });
+  actor.legs.forEach(leg => { leg.joint.rotation.set(0, 0, 0); leg.bend.rotation.set(0, 0, 0); leg.tip.rotation.x = 0; });
 }
 
 export function crouch(actor, amount, time = 0, reach = false) {
-  actor.hips.position.y -= amount * .32; actor.torso.rotation.x = amount * .36;
+  const knee = amount * .98;
+  actor.hips.position.y -= .7 * (1 - Math.cos(knee)); actor.torso.rotation.x = amount * .36;
   actor.head.rotation.x = -amount * .13;
-  actor.legs.forEach(leg => { leg.joint.rotation.x = -amount * .76; leg.bend.rotation.x = amount * 1.42; });
+  actor.legs.forEach(leg => { leg.joint.rotation.x = -knee; leg.bend.rotation.x = 2*knee; leg.tip.rotation.x = -knee; });
   actor.arms.forEach((arm, i) => {
     arm.joint.rotation.x = -amount * (reach ? .95 : .35); arm.bend.rotation.x = -amount * .5 - .15;
     if (reach) arm.bend.rotation.x += Math.sin(time * 2.4 + i) * .035 * amount;
@@ -429,14 +457,20 @@ export function makeForest(scene, players, { battle = false, lowPower = false } 
   const actors = players.map(player => {
     const actor = createSurvivor(root, player);
     const [x, z] = (battle ? REGIONS : DEMO_MARKS)[player.region] || REGIONS.A;
-    actor.root.position.set(x, 0, z); actor.root.rotation.y = -.4;
+    actor.root.position.set(x, 0, z); actor.shade.position.set(x,.009,z); actor.root.rotation.y = -.4;
     return actor;
   });
   const kit = new THREE.Group(); root.add(kit);
-  box(kit, [.28, .15, .2], cloth(0xdad1b8), [0, 0, 0]);
-  const cross = cloth(0x709379); box(kit, [.12, .014, .03], cross, [0, .081, 0]); box(kit, [.03, .014, .12], cross, [0, .081, 0]); kit.visible = false;
-  const ring = mesh(root, new THREE.RingGeometry(.68, .71, 64), new THREE.MeshBasicMaterial({ color: 0xa6bea1, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }), [1.15, .018, 0]); ring.rotation.x = -Math.PI / 2;
-  return { root, actors, foliage, kit, ring, glints };
+  const handle = new THREE.Group(); kit.add(handle);
+  const grip = cloth(0x273339);
+  shell(handle, [.34,.045,.052], .02, grip, [0,.22,-.04]);
+  for (const side of [-1,1]) box(handle,[.035,.095,.044],grip,[side*.152,.174,-.04]);
+  shell(kit, [.42, .26, .33], .06, cloth(0xff6314), [0, 0, 0]);
+  shell(kit,[.446,.064,.359],.028,cloth(0x24424a),[0,.024,0]);
+  shell(kit,[.165,.072,.04],.019,cloth(0xffce57),[0,.03,.186]);
+  const cross = new THREE.MeshBasicMaterial({color:0xe3ffff}); box(kit, [.21, .014, .03], cross, [0, .136, 0]); box(kit, [.03, .014, .21], cross, [0, .136, 0]); kit.visible = false;
+  const ring = mesh(root, new THREE.RingGeometry(.68, .71, 64), new THREE.MeshBasicMaterial({ color: 0x29fff3, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }), [1.15, .018, 0]); ring.rotation.x = -Math.PI / 2;
+  return { root, actors, foliage, kit, handle, ring, glints };
 }
 
 export function swayForest(world, time) {
@@ -449,44 +483,69 @@ export function poseForest(world, chapter, seconds, reducedMotion = false) {
   const primary = world.actors[0], target = world.actors[1]; if (!primary || !target) return;
   const t = clamp(seconds, 0, 20), actionTime = reducedMotion ? (t < 6 ? 0 : t < 13 ? 10 : 19) : t;
   world.actors.forEach((actor, i) => {
-    resetPose(actor); actor.root.position.y = 0;
+    resetPose(actor, actionTime, reducedMotion); actor.root.position.y = 0;
     if (!reducedMotion) { actor.torso.rotation.z = Math.sin(actionTime * 1.5 + i) * .006; actor.head.rotation.y = Math.sin(actionTime * .6 + i) * .07; }
   });
   const move = blend(.6, 5, actionTime);
-  primary.root.position.set(THREE.MathUtils.lerp(-2.6, 1.02, move), 0, -.86);
-  primary.root.rotation.y = THREE.MathUtils.lerp(Math.PI / 2, 0, blend(4.1, 5.3, actionTime));
-  target.root.position.set(.42, .13, .02); target.root.rotation.set(0, 0, -Math.PI / 2);
+  primary.root.position.set(THREE.MathUtils.lerp(-2.6, -.14, move), 0, -.17);
+  primary.root.rotation.y = THREE.MathUtils.lerp(Math.PI / 2, .93, blend(4.1, 5.3, actionTime));
+  const recover = chapter === 2 ? 1 : chapter === 0 ? blend(13.2, 16.8, actionTime) : 0;
+  const seated = 1 - recover;
+  target.root.position.set(1.32, 0, .14); target.root.rotation.set(0, -1.02, 0);
+  target.hips.position.y -= seated * .585;
+  target.torso.rotation.x = -.28 * seated;
+  target.head.rotation.x = .23 * seated;
+  target.legs.forEach((leg,i) => {
+    // Fold the knees under the body before rising, keeping the soles on the ground.
+    const bend = (.31 + i * .26) * seated + Math.sin(seated * Math.PI) * .52;
+    const tilt = Math.acos(clamp((target.hips.position.y - .09) / (.7 * Math.cos(bend)), 0, 1));
+    leg.joint.rotation.x = -tilt - bend;
+    leg.bend.rotation.x = 2 * bend;
+    leg.tip.rotation.x = (tilt - bend) * (1 - .85 * seated);
+  });
+  const work = blend(5, 7.4, actionTime) * (1 - blend(13.4, 16, actionTime));
+  for (const actor of [primary,target]) {
+    actor.shade.position.set(actor.root.position.x,.009,actor.root.position.z);
+  }
+  const reach = chapter === 0 ? blend(5,7.4,actionTime) * (1-blend(15,16.75,actionTime)) : chapter === 2 ? work : 0;
+  primary.head.rotation.y = -.25 * move;
+  target.head.rotation.y = .075;
+  expression(target, seated > .35, actionTime, reducedMotion);
   if (actionTime > .6 && actionTime < 5 && !reducedMotion) {
-    const stride = Math.sin(actionTime * 8.2) * Math.sin(move * Math.PI) * .52;
+    const stride = Math.sin(actionTime * 9) * Math.sin(move * Math.PI) * .48;
     primary.legs.forEach((leg, i) => { const angle = stride * (i ? 1 : -1); leg.joint.rotation.x = angle; leg.bend.rotation.x = Math.max(0, -angle) * .9; });
     primary.arms.forEach((arm, i) => { arm.joint.rotation.x = stride * (i ? -1 : 1) * .65; });
-    primary.hips.position.y += Math.abs(Math.sin(actionTime * 8.2)) * .02;
+    primary.hips.position.y += Math.abs(Math.sin(stride)) * .06;
   }
-  const work = blend(6, 7.4, actionTime) * (1 - blend(13.4, 15.3, actionTime));
-  world.kit.visible = false; world.ring.material.opacity = 0;
-  if (chapter === 0) {
-    crouch(primary, work, actionTime, true);
-    const recover = blend(13.2, 16.8, actionTime), effort = Math.sin(recover * Math.PI);
-    target.root.rotation.z = -Math.PI / 2 * (1 - recover); target.root.position.y = .13 * (1 - recover);
-    target.root.rotation.y = -.65 * recover; target.hips.position.y -= effort * .32;
-    target.torso.rotation.x = effort * .52;
-    target.legs.forEach(leg => { leg.joint.rotation.x = -effort * .8; leg.bend.rotation.x = effort * 1.4; });
-    target.arms.forEach(arm => { arm.joint.rotation.x = -effort * .7; arm.bend.rotation.x = -effort * .35; });
-    world.kit.visible = actionTime > 6.5 && actionTime < 13.6;
-    world.ring.material.opacity = work * .2;
-  } else if (chapter === 1) {
-    // Without a medkit the model guards. The downed target never stands up.
-    primary.arms.forEach((arm, i) => { arm.joint.rotation.x = -blend(6, 8, actionTime) * .65; arm.bend.rotation.x = -blend(6, 8, actionTime) * (i ? 1.1 : .9); });
-    primary.torso.rotation.y = -.22 * blend(6, 8, actionTime);
-  } else {
-    target.root.rotation.set(0, -.7, 0); target.root.position.set(.42, 0, .15);
-    crouch(primary, work * .85, actionTime, false);
-    const handover = blend(6, 8, actionTime) * (1 - blend(14, 16, actionTime));
-    primary.arms[1].joint.rotation.x = -handover * 1.1; primary.arms[1].bend.rotation.x = -handover * .4;
-    target.arms[0].joint.rotation.x = -handover * .8;
-    world.kit.visible = actionTime > 7 && actionTime < 16;
-    world.kit.position.set(1.1 - blend(12, 15, actionTime) * .55, .69, -.1);
-  }
-  if (chapter !== 2) world.kit.position.set(1.05, .24, -.18);
+  crouch(primary, work * (chapter === 2 ? .32 : 1), actionTime, false);
+  primary.head.rotation.x = -.13 * work;
+  primary.arms[1].joint.rotation.x -= (1.17 + .24 * recover) * reach;
+  primary.arms[1].bend.rotation.x += .18 * reach;
+  target.arms[0].joint.rotation.x = -1.53 * reach;
+  target.arms[0].bend.rotation.x = -.48 * reach;
+  target.arms[1].joint.rotation.x = .55 * seated;
+  target.arms[0].joint.rotation.x += .36 * reach * recover;
+  world.kit.visible = chapter !== 1 && work > .12;
+  world.handle.visible = chapter === 2;
+  world.kit.scale.setScalar(blend(.12,.66,work));
+  world.ring.material.opacity = chapter === 0 ? work * .67 : 0;
+  world.ring.position.set(1.32, .022, .14);
+  if (chapter === 1) {
+    expression(primary, false, actionTime, reducedMotion, true);
+    primary.arms.forEach(arm => { arm.joint.rotation.x = -.65 * work; arm.bend.rotation.x = -.94 * work; });
+    primary.torso.rotation.y = -.57 * work;
+  } else if (chapter === 2) {
+    // Open the grippers around the parcel instead of passing through it.
+    primary.arms[1].joint.rotation.x += .32 * reach;
+    primary.arms[1].bend.rotation.x -= 1.13 * reach;
+    target.arms[0].joint.rotation.x += .28 * reach;
+    target.arms[0].bend.rotation.x -= 1.11 * reach;
+    const from = primary.arms[1].tip.getWorldPosition(new THREE.Vector3());
+    const to = target.arms[0].tip.getWorldPosition(new THREE.Vector3());
+    // Keep the handle in the gripping hand as the arms lower.
+    world.kit.position.lerpVectors(from,to,blend(7,14,actionTime));
+    world.kit.position.y -= .214 * world.kit.scale.y;
+    world.kit.position.z += .05;
+  } else world.kit.position.set(-.57, .14, .46);
   if (!reducedMotion) swayForest(world, actionTime);
 }
