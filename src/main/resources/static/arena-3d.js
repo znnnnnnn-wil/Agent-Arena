@@ -334,6 +334,7 @@ class ArenaStage {
     };
     this.onWheel = (event) => {
       event.preventDefault();
+      this.cancelCameraFocus();
       this.cameraState.distance = THREE.MathUtils.clamp(this.cameraState.distance + event.deltaY * 0.012, 10, 27);
       this.updateCamera();
     };
@@ -357,6 +358,7 @@ class ArenaStage {
       Math.cos(yaw) * Math.cos(pitch) * distance
     );
     this.camera.lookAt(this.cameraTarget);
+    if (!this.animateContinuously && this.renderer) { this.renderer.render(this.scene, this.camera); this.updateLabels(); }
   }
 
   createLabel(object, player, detail, state = '') {
@@ -693,51 +695,6 @@ class ArenaStage {
     const index = Math.max(0, occupants.findIndex((candidate) => playerIdEquals(candidate.id, player.id)));
     const angle = (Math.PI * 2 * index) / Math.max(occupants.length, 1);
     return regionPosition.clone().add(new THREE.Vector3(Math.cos(angle) * 1.15, 0.36, Math.sin(angle) * 1.15));
-  }
-
-  regionGlyph(region, position, radius) {
-    const group = new THREE.Group();
-    group.position.copy(position);
-    group.position.y = 0.37;
-    const halo = ring(radius * 0.87, region === 'A' ? COLORS.lime : COLORS.cyan, 0.02, 0.22);
-    group.add(halo);
-    const marker = mesh(new THREE.CylinderGeometry(0.28, 0.35, 0.08, 12), material(region === 'A' ? COLORS.lime : COLORS.cyan, {
-      emissive: region === 'A' ? COLORS.lime : COLORS.cyan, emissiveIntensity: 1.1
-    }), [0, 0.08, 0]);
-    group.add(marker);
-    return group;
-  }
-
-  addRegionScenery(region, origin) {
-    const group = new THREE.Group();
-    group.position.copy(origin);
-    if (region === 'B') {
-      for (let index = 0; index < 8; index += 1) {
-        const angle = index * 2.39;
-        const tree = new THREE.Group();
-        tree.add(mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.65, 7), material(0x513b2c), [0, 0.34, 0]));
-        tree.add(mesh(new THREE.ConeGeometry(0.32, 0.9, 8), material(0x2c7a58), [0, 0.95, 0]));
-        tree.position.set(Math.cos(angle) * 1.85, 0.25, Math.sin(angle) * 1.85);
-        group.add(tree);
-      }
-    } else if (region === 'C') {
-      for (let index = -2; index <= 2; index += 1) {
-        group.add(mesh(new THREE.BoxGeometry(0.18, 0.16, 1.4), material(0x506a73), [index * 0.42, 0.37, -1.55]));
-      }
-    } else if (region === 'D') {
-      group.add(mesh(new THREE.BoxGeometry(3.1, 0.55, 0.34), material(0x756653), [0, 0.55, -1.65]));
-      group.add(mesh(new THREE.BoxGeometry(0.4, 1.1, 2.7), material(0x63594e), [-1.55, 0.72, 0]));
-    } else if (region === 'E') {
-      const tent = mesh(new THREE.ConeGeometry(0.9, 1.25, 4), material(0x6c8050), [0, 0.95, -1.25], [0, Math.PI / 4, 0]);
-      group.add(tent);
-    } else {
-      for (let index = 0; index < 6; index += 1) {
-        group.add(mesh(new THREE.BoxGeometry(0.45, 0.35 + (index % 3) * 0.28, 0.45), material(0x5c6870), [
-          Math.cos(index) * 2.1, 0.55, Math.sin(index) * 2.1
-        ], [0, index * 0.47, 0]));
-      }
-    }
-    this.scene.add(group);
   }
 
   addSupplyBeacon(position) {

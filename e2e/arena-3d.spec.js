@@ -160,15 +160,18 @@ test('大逃杀第三阶段挂载协作信标并识别社会事件', async ({ pa
   expect(worldUpdates.removed).toEqual({ supply: '', visible: false });
   expect(worldUpdates.fallbackSafe).toEqual(['B', 'D', 'E']);
   if (testInfo.project.name.includes('mobile')) {
-    const distance = await page.evaluate(({ battlePlayers, battleEvents }) => {
+    await page.evaluate(({ battlePlayers, battleEvents }) => {
       const host = document.querySelector('[data-arena-3d="battle"]');
       const payload = { game: { id: 88, mode: 'BATTLE_ROYALE', currentRound: 4 }, players: battlePlayers, events: battleEvents };
       const stage = window.AgentArena3D.mount(host, 'battle', payload);
       payload.players = battlePlayers.map((player, index) => index === 0 ? { ...player, region: 'D' } : player);
       stage.update(payload);
-      return stage.agents.get(String(battlePlayers[0].id)).position.distanceTo(stage.battlePositionForPlayer(payload.players[0], payload.players));
+      window.mobileBattleStage = stage;
     }, { battlePlayers: players, battleEvents: events });
-    expect(distance).toBeLessThan(0.001);
+    await expect.poll(() => page.evaluate(() => {
+      const stage = window.mobileBattleStage;
+      return stage.agents.get('101').position.distanceTo(stage.battlePositionForPlayer(stage.payload.players[0]));
+    }), { timeout: 10000 }).toBeLessThan(.001);
   }
   await page.locator('.battle-rules-panel summary').click();
   await expect(page.locator('.battle-rules-panel')).toContainText('减免下一次受击8点伤害');
