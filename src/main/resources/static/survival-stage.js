@@ -86,11 +86,11 @@ export class SurvivalStage {
   draw(seconds = this.presentation.localTime) {
     if (!this.renderer || this.disposed) return;
     poseForest(this.world, this.presentation.chapter, seconds, this.reducedMotion);
-    const focus = blend(2, 7, seconds) * (1 - blend(17, 20, seconds));
+    const focus = this.reducedMotion ? Number(seconds >= 6) : blend(.5, 7, seconds) * (1 - blend(17, 20, seconds));
     const mobile = this.host.clientWidth <= 540;
-    const distance = this.manualCamera?.distance || THREE.MathUtils.lerp(mobile ? 20 : 18.5, mobile ? 13.2 : 11.4, focus);
-    const yaw = this.manualCamera?.yaw ?? -.57, pitch = this.manualCamera?.pitch ?? .44;
-    const target = new THREE.Vector3(.6, .75, 0);
+    const distance = this.manualCamera?.distance || THREE.MathUtils.lerp(mobile ? 19 : 15.8, mobile ? 5.45 : 5.25, focus);
+    const yaw = this.manualCamera?.yaw ?? -.18, pitch = this.manualCamera?.pitch ?? THREE.MathUtils.lerp(.61,.35,focus);
+    const target = new THREE.Vector3(.6 * focus, .92, 0);
     this.camera.position.set(target.x + Math.sin(yaw) * Math.cos(pitch) * distance,
       target.y + Math.sin(pitch) * distance, target.z + Math.cos(yaw) * Math.cos(pitch) * distance);
     this.camera.lookAt(target); this.lastCamera = { yaw, pitch, distance };
@@ -103,10 +103,11 @@ export class SurvivalStage {
     this.labels.forEach(({ actor, button, detail, name }, index) => {
       const downed = index === 1 && (this.presentation.chapter === 1 || this.presentation.chapter === 0 && poseTime < 16.8);
       const position = new THREE.Vector3(); actor.root.getWorldPosition(position);
-      position.y += downed ? .4 : 2; position.project(this.camera);
+      position.y += actor.hips.position.y + 1.48; position.project(this.camera);
       const visible = position.z > -1 && position.z < 1 && Math.abs(position.x) < 1.07 && Math.abs(position.y) < 1.05;
-      const offsetX = index === 0 ? -32 : index === 1 ? 48 : 0;
-      const offsetY = index === 1 ? 52 : 0;
+      const mobileLabel = width <= 540;
+      const offsetX = index === 0 ? -14 : index === 1 ? 14 : 0;
+      const offsetY = mobileLabel ? 7 : 2;
       button.style.transform = `translate3d(${THREE.MathUtils.clamp((position.x * .5 + .5) * width + offsetX, 30, width - 30)}px,${THREE.MathUtils.clamp((-position.y * .5 + .5) * height + offsetY, 45, height - 12)}px,0) translate(-50%,-100%)`;
       button.style.visibility = visible ? 'visible' : 'hidden'; button.classList.toggle('active', index === 0);
       button.classList.toggle('downed', downed); button.classList.toggle('supporting', index > 1);
@@ -137,7 +138,7 @@ export class SurvivalStage {
     this.pointerUp = () => { this.drag = null; this.host.classList.remove('is-dragging'); };
     this.wheel = event => {
       event.preventDefault(); this.manualCamera ||= { ...this.lastCamera };
-      this.manualCamera.distance = THREE.MathUtils.clamp(this.manualCamera.distance + event.deltaY * .01, 8.5, 28); this.draw();
+      this.manualCamera.distance = THREE.MathUtils.clamp(this.manualCamera.distance + event.deltaY * .01, 3.8, 28); this.draw();
     };
     this.resetCamera = () => { this.manualCamera = null; this.draw(); };
     this.host.addEventListener('pointerdown', this.pointerDown); this.host.addEventListener('pointermove', this.pointerMove);
