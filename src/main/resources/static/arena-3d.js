@@ -611,11 +611,11 @@ class ArenaStage {
     return group;
   }
 
-  poseBattleSurvivor(group) {
+  poseBattleSurvivor(group, elapsed = this.clock.elapsedTime) {
     const survivor = group.userData.survivor;
     if (!survivor) return;
     survivor.player = group.userData.player;
-    const state = group.userData.survivalAction || {}, elapsed = this.clock.elapsedTime;
+    const state = group.userData.survivalAction || {};
     const time = Math.max(0, elapsed - (state.startedAt || 0));
     const action = this.reducedMotion || time < state.duration ? state.action : 'IDLE';
     poseSurvivor(survivor, { action, time, elapsed, duration: state.duration, reducedMotion: this.reducedMotion,

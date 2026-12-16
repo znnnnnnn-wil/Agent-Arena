@@ -47,7 +47,15 @@ test('林地对局动作服从真实状态，复活与再次倒地不会串场',
   });
   await expect(arena).toHaveAttribute('data-arena3d-action', 'REVIVE');
   expect(await page.evaluate(() => Math.abs(window.forestTestStage.agents.get('101').rotation.y))).toBeGreaterThan(1);
-  await expect.poll(() => page.evaluate(() => window.forestTestStage.agents.get('101').userData.survivor.legs[0].bend.rotation.x)).toBeGreaterThan(.4);
+  // Sample the resolved event at a fixed time so a slow renderer cannot skip the pose.
+  const samplePose = id => page.evaluate(id => {
+    const stage = window.forestTestStage, actor = stage.agents.get(id);
+    const { survivalAction, survivor } = actor.userData;
+    stage.poseBattleSurvivor(actor, survivalAction.startedAt + .75);
+    try { return { knee: survivor.legs[0].bend.rotation.x, elbow: survivor.arms[1].bend.rotation.x }; }
+    finally { stage.poseBattleSurvivor(actor); }
+  }, id);
+  expect((await samplePose('101')).knee).toBeGreaterThan(.4);
   await expect.poll(() => page.evaluate(() => Math.abs(window.forestTestStage.agents.get('106').userData.survivor.root.rotation.z))).toBeLessThan(.01);
   await expect(arena.locator('[data-arena3d-player="106"]')).toHaveAttribute('data-player-status', 'ALIVE');
 
@@ -59,7 +67,7 @@ test('林地对局动作服从真实状态，复活与再次倒地不会串场',
     window.forestTestStage.update(payload);
   });
   await expect(arena).toHaveAttribute('data-arena3d-action', 'ATTACK');
-  await expect.poll(() => page.evaluate(() => window.forestTestStage.agents.get('103').userData.survivor.arms[1].bend.rotation.x)).toBeLessThan(-.3);
+  expect((await samplePose('103')).elbow).toBeLessThan(-.3);
   expect(await page.evaluate(() => window.forestTestStage.agents.get('106').userData.survivor.root.rotation.z)).toBe(-Math.PI / 2);
   await expect(arena.locator('canvas')).toHaveAttribute('data-reuse-probe', 'forest');
 
