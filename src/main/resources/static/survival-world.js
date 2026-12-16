@@ -456,7 +456,7 @@ export function makeForest(scene, players, { battle = false, lowPower = false } 
   packPanels(root);
   const actors = players.map(player => {
     const actor = createSurvivor(root, player);
-    const [x, z] = DEMO_MARKS[player.region] || REGIONS.A;
+    const [x, z] = (battle ? REGIONS : DEMO_MARKS)[player.region] || REGIONS.A;
     actor.root.position.set(x, 0, z); actor.shade.position.set(x,.009,z); actor.root.rotation.y = -.4;
     return actor;
   });

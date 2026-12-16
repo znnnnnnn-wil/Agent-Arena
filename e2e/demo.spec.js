@@ -127,6 +127,25 @@ test('微缩营地的救援接触、起身和物资交接在三维空间内对�
   expect(result).toMatchObject({ recovered: true, handedOver: true, guarded: true });
 });
 
+test('共享机器人按状态切换面屏及姿势，恢复后不残留倒地动作', async ({ page }) => {
+  await page.goto('/demo.html');
+  const states = await page.evaluate(async () => {
+    const THREE = await import('/vendor/three.module.min.js');
+    const { createSurvivor } = await import('/survival-world.js');
+    const { poseSurvivor } = await import('/survival-actions.js');
+    const actor = createSurvivor(new THREE.Group(), { seatNo: 1 });
+    return ['ALIVE', 'DOWNED', 'ELIMINATED', 'ALIVE'].map(status => {
+      actor.player.status = status;
+      poseSurvivor(actor, { reducedMotion: true });
+      return { angle: actor.root.rotation.z, light: actor.led.color.getHex(), x: actor.root.position.x };
+    });
+  });
+  expect(states[0]).toEqual(states[3]);
+  expect(states[3]).toMatchObject({ angle: 0, x: 0 });
+  expect(states[1].angle).toBe(-Math.PI / 2);
+  expect(new Set(states.map(state => state.light)).size).toBe(3);
+});
+
 test('数据加载失败有明确提示，首页入口仍可离线访问', async ({ page }) => {
   await page.route('**/assets/demo/decisions.json', (route) => route.fulfill({ status: 503, body: 'Unavailable' }));
   await page.goto('/demo.html');
