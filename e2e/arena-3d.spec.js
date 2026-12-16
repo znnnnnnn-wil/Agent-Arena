@@ -188,7 +188,7 @@ test('大逃杀第三阶段挂载协作信标并识别社会事件', async ({ pa
   expect(runtimeErrors).toEqual([]);
 });
 
-test('@visual 大逃杀挂载 3D 岛屿、战斗轨迹与玩家标签', async ({ page }, testInfo) => {
+test('@visual 大逃杀挂载林地生存地图、战斗轨迹与玩家标签', async ({ page }, testInfo) => {
   test.setTimeout(90_000);
   const runtimeErrors = [];
   page.on('pageerror', (error) => runtimeErrors.push(error.message));
@@ -245,10 +245,10 @@ test('@visual 大逃杀挂载 3D 岛屿、战斗轨迹与玩家标签', async ({
   await expect(page.locator('.battle-map .arena3d-label')).toHaveCount(8);
   await expect(page.locator('[data-arena-3d="battle"]')).toHaveAttribute('data-arena3d-assets', '8', { timeout: 15000 });
   await expect(page.locator('.battle-map .battle-live-feed')).toContainText('攻击');
-  await expect(page.locator('[data-arena-3d="battle"]')).toHaveAttribute('data-arena3d-battle-style', 'survivors');
-  await expect(page.locator('[data-arena-3d="battle"]')).toHaveAttribute('data-arena3d-map-style', 'survival-island');
+  await expect(page.locator('[data-arena-3d="battle"]')).toHaveAttribute('data-arena3d-battle-style', 'forest-survivors');
+  await expect(page.locator('[data-arena-3d="battle"]')).toHaveAttribute('data-arena3d-map-style', 'forest-survival');
   await expect(page.locator('[data-arena-3d="battle"]')).toHaveAttribute('data-arena3d-scenery', 'ready', { timeout: 15000 });
-  await expect(page.locator('[data-arena-3d="battle"]')).toHaveAttribute('data-arena3d-asset-mode', 'external');
+  await expect(page.locator('[data-arena-3d="battle"]')).toHaveAttribute('data-arena3d-asset-mode', 'procedural-rigged');
   expect(runtimeErrors).toEqual([]);
   // Reduced-motion stages have no continuous render loop; resizing must still repaint them.
   const viewport = page.viewportSize();
