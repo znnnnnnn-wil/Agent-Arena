@@ -8,23 +8,23 @@ export class SurvivalStage {
     this.lowPower = (navigator.hardwareConcurrency || 8) <= 4 || matchMedia('(max-width:720px)').matches;
     this.labels = []; this.frame = null; this.drag = null; this.manualCamera = null;
     this.presentation = { chapter: 0, localTime: 0, playing: false }; this.sampledAt = performance.now();
-    this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0x929c90);
-    this.scene.fog = new THREE.FogExp2(0x929c90, .033);
+    this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0x9cddd9);
+    this.scene.fog = new THREE.FogExp2(0xb6e5df, .029);
     this.camera = new THREE.PerspectiveCamera(42, 1, .1, 140);
     try { this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' }); }
     catch { host.classList.add('arena3d-unavailable'); host.innerHTML = '<p>当前设备无法启用 WebGL，已保留战术地图和决策解说。</p>'; return; }
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, this.lowPower ? 1 : 1.5));
+    this.renderer.setPixelRatio(Math.min(Math.max(1.25,devicePixelRatio || 1), this.lowPower ? 1.25 : 1.6));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace; this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.06; this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.domElement.setAttribute('aria-hidden', 'true');
     host.classList.add('is-ready', 'survival-forest'); host.replaceChildren(this.renderer.domElement);
-    this.scene.add(new THREE.HemisphereLight(0xe4e8da, 0x65705d, 1.95));
-    const sun = new THREE.DirectionalLight(0xffdfb8, 2.8); sun.position.set(-5, 10, 5); sun.castShadow = true;
+    this.scene.add(new THREE.HemisphereLight(0xfff9f2, 0x9cacc6, 1.49));
+    const sun = new THREE.DirectionalLight(0xffdfad, 3.2); sun.position.set(-7, 9, 2.5); sun.castShadow = true;
     sun.shadow.mapSize.set(this.lowPower ? 1024 : 2048, this.lowPower ? 1024 : 2048);
     Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: .5, far: 38 });
-    sun.shadow.bias = -.0004; sun.shadow.normalBias = .025; sun.shadow.radius = 3; this.scene.add(sun);
-    const fill = new THREE.DirectionalLight(0xb7c8b8, .65); fill.position.set(5, 4, -4); this.scene.add(fill);
+    sun.shadow.bias = -.0004; sun.shadow.normalBias = .025; sun.shadow.radius = 3.5; this.scene.add(sun);
+    const fill = new THREE.DirectionalLight(0xa1e9ff, .8); fill.position.set(5, 4, -4); this.scene.add(fill);
     this.world = makeForest(this.scene, payload.players || []);
     this.labelLayer = document.createElement('div'); this.labelLayer.className = 'arena3d-label-layer'; host.append(this.labelLayer);
     this.controls = document.createElement('div'); this.controls.className = 'arena3d-controls';
