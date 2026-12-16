@@ -20,8 +20,8 @@
 .demo-player-grid { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(300px, 1fr); }
 .demo-stage-column { min-width: 0; border-right: 1px solid #2a3930; }
 .demo-stage { position: relative; height: 480px; overflow: hidden; background: radial-gradient(ellipse at center, #213b32, #091416 70%); }
-.demo-stage-top { position: absolute; z-index: 4; top: 18px; left: 20px; right: 20px; display: flex; justify-content: space-between; gap: 10px; pointer-events: none; font-size: 10px; color: #abbdb1; }
-.demo-stage-top b { margin-left: 8px; padding: 2px 5px; border: 1px solid #566845; color: #d7ff43; font-size: 8px; }
+.demo-stage-top { position: absolute; z-index: 4; top: 18px; left: 20px; right: 20px; display: flex; justify-content: space-between; gap: 10px; pointer-events: none; font-size: 10px; color: #f2fffa; text-shadow: 0 1px 4px #0c2b2d; }
+.demo-stage-top b { margin-left: 8px; padding: 2px 5px; background: #1e3e39cc; border: 1px solid #b4df8480; color: #d7ff43; font-size: 8px; }
 .demo-scene-caption { position: absolute; bottom: 16px; left: 20px; z-index: 4; padding: 13px 17px; background: #08110fdf; border-left: 2px solid #d7ff43; pointer-events: none; max-width: calc(100% - 40px); }
 .demo-scene-caption > * { display: block; }
 .demo-scene-caption span { color: #d7ff43; font-size: 9px; margin-bottom: 6px; }

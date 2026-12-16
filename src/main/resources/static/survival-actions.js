@@ -4,14 +4,14 @@ import { resetPose, crouch, blend } from './survival-world.js';
 // Real match poses use authoritative player status and the latest resolved event.
 // Unlike the timed showcase, no action here changes another player's health/status.
 export function poseSurvivor(actor, { action = 'IDLE', time = 0, duration = 2.6, elapsed = 0, reducedMotion = false, recovery = null } = {}) {
-  resetPose(actor);
-  actor.root.position.y = 0;
+  resetPose(actor, elapsed, reducedMotion);
+  actor.root.position.set(0,0,0);
   actor.root.rotation.x = 0;
   actor.equipment.visible = Boolean(actor.player.armed || actor.player.weaponName);
   const status = actor.player.status;
   if (status !== 'ALIVE') {
     actor.root.rotation.z = -Math.PI / 2;
-    actor.root.position.y = .18;
+    actor.root.position.set(-.94, .47, 0);
     actor.legs[0].joint.rotation.x = -.35;
     actor.legs[0].bend.rotation.x = .65;
     actor.arms.forEach(arm => { arm.joint.rotation.x = -.4; arm.bend.rotation.x = -.35; });
@@ -23,7 +23,7 @@ export function poseSurvivor(actor, { action = 'IDLE', time = 0, duration = 2.6,
   if (recovery != null && recovery < 1 && !reducedMotion) {
     const rise = blend(0, 1, recovery), effort = Math.sin(rise * Math.PI);
     actor.root.rotation.z = -Math.PI / 2 * (1 - rise);
-    actor.root.position.y = .18 * (1 - rise);
+    actor.root.position.set(-.94 * (1 - rise), .47 * (1 - rise), 0);
     crouch(actor, effort, elapsed, true);
     return;
   }

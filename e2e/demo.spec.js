@@ -93,6 +93,40 @@ test('林地舞台在回退和切换片段时复用画布，并保留无医疗�
   await expect(host.locator('canvas')).toBeVisible();
 });
 
+test('微缩营地的救援接触、起身和物资交接在三维空间内对齐', async ({ page }) => {
+  await page.goto('/demo.html');
+  await expect(page.locator('#demo-arena canvas')).toBeVisible();
+  const result = await page.evaluate(async () => {
+    const THREE = await import('/vendor/three.module.min.js');
+    const { makeForest, poseForest } = await import('/survival-world.js');
+    const camp = makeForest(new THREE.Scene(), [{ seatNo: 1 }, { seatNo: 2 }], { lowPower: true });
+    const [helper, ally] = camp.actors;
+    const position = object => object.getWorldPosition(new THREE.Vector3());
+    const contact = [];
+    const feet = [];
+    for (const seconds of [8, 10, 12, 14, 15]) {
+      poseForest(camp, 0, seconds);
+      contact.push(position(helper.arms[1].tip).distanceTo(position(ally.arms[0].tip)));
+      for (const actor of camp.actors) {
+        for (const leg of actor.legs) feet.push(position(leg.tip).y);
+      }
+    }
+    poseForest(camp, 0, 18);
+    const recovered = ally.hips.position.y === ally.hipHeight && !camp.kit.visible;
+    poseForest(camp, 2, 8);
+    const kitStart = camp.kit.position.x;
+    poseForest(camp, 2, 13);
+    const handedOver = camp.kit.visible && camp.handle.visible && camp.kit.position.x > kitStart;
+    poseForest(camp, 1, 10);
+    const guarded = !camp.kit.visible && ally.hips.position.y < ally.hipHeight;
+    return { contact, feet, recovered, handedOver, guarded };
+  });
+  // Each mitten is 0.18 wide. A screen-space overlap alone can hide a depth gap.
+  expect(Math.max(...result.contact)).toBeLessThan(.21);
+  for (const height of result.feet) expect(height).toBeCloseTo(.09, 3);
+  expect(result).toMatchObject({ recovered: true, handedOver: true, guarded: true });
+});
+
 test('数据加载失败有明确提示，首页入口仍可离线访问', async ({ page }) => {
   await page.route('**/assets/demo/decisions.json', (route) => route.fulfill({ status: 503, body: 'Unavailable' }));
   await page.goto('/demo.html');

@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { GLTFLoader } from './vendor/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from './vendor/addons/utils/SkeletonUtils.js';
-import { makeForest, createSurvivor, SURVIVAL_REGIONS } from './survival-world.js';
+import { makeForest, swayForest, createSurvivor, SURVIVAL_REGIONS } from './survival-world.js';
 import { poseSurvivor } from './survival-actions.js';
 import { SurvivalStage } from './survival-stage.js';
 import './battle-world.js';
@@ -253,9 +253,9 @@ class ArenaStage {
     this.momentCard.dataset.arena3dMoment = '';
     this.host.append(this.momentCard);
 
-    const hemisphere = new THREE.HemisphereLight(this.mode === 'battle' ? 0xe4e8da : 0x96cfff, this.mode === 'battle' ? 0x65705d : 0x081017, this.mode === 'battle' ? 1.95 : .9);
+    const hemisphere = new THREE.HemisphereLight(this.mode === 'battle' ? 0xfff9f2 : 0x96cfff, this.mode === 'battle' ? 0x9cacc6 : 0x081017, this.mode === 'battle' ? 1.49 : .9);
     this.scene.add(hemisphere);
-    const key = new THREE.DirectionalLight(this.mode === 'battle' ? 0xffdfb8 : this.mode === 'werewolf' ? 0xbca4ff : 0xd9f6ff, this.mode === 'battle' ? 2.8 : 3.2);
+    const key = new THREE.DirectionalLight(this.mode === 'battle' ? 0xffdfad : this.mode === 'werewolf' ? 0xbca4ff : 0xd9f6ff, 3.2);
     key.position.set(-7, 12, 8);
     key.castShadow = this.shadowsEnabled;
     key.shadow.mapSize.set(512, 512);
@@ -269,7 +269,7 @@ class ArenaStage {
     key.shadow.camera.top = 14;
     key.shadow.camera.bottom = -14;
     this.scene.add(key);
-    const rimLight = this.mode === 'battle' ? new THREE.DirectionalLight(0xb7c8b8, .65) : new THREE.PointLight(this.mode === 'turing' ? COLORS.lime : COLORS.cyan, 14, 30, 2);
+    const rimLight = this.mode === 'battle' ? new THREE.DirectionalLight(0xa1e9ff, .8) : new THREE.PointLight(this.mode === 'turing' ? COLORS.lime : COLORS.cyan, 14, 30, 2);
     rimLight.position.set(7, 7, -5);
     this.scene.add(rimLight);
 
@@ -366,7 +366,7 @@ class ArenaStage {
       element: button,
       object,
       playerId: String(player.id),
-      offset: this.mode === 'battle' ? 2.1 : 1.65
+      offset: this.mode === 'battle' ? 2.35 : 1.65
     });
   }
 
@@ -542,15 +542,15 @@ class ArenaStage {
   }
 
   buildBattle() {
-    this.scene.background = new THREE.Color(0x929c90);
-    this.scene.fog.color.set(0x929c90);
-    this.scene.fog.density = .022;
+    this.scene.background = new THREE.Color(0x9cddd9);
+    this.scene.fog.color.set(0x9cddd9);
+    this.scene.fog.density = .016;
     this.renderer.toneMappingExposure = 1.06;
     this.host.classList.add('survival-forest', 'survival-match');
     this.host.closest('.battle-map')?.classList.add('forest-match-map');
     this.forest = makeForest(this.scene, [], { battle: true, lowPower: this.lowPower });
     this.forest.kit.visible = this.forest.ring.visible = false;
-    this.forest.root.traverse(object => { if (object.isMesh) object.castShadow = this.shadowsEnabled; });
+    if (!this.shadowsEnabled) this.forest.root.traverse(object => { object.castShadow = false; });
     this.host.dataset.arena3dMapStyle = 'forest-survival';
     this.host.dataset.arena3dMotion = 'articulated';
     const players = this.payload.players || [];
@@ -622,7 +622,7 @@ class ArenaStage {
       recovery: group.userData.recoveredAt == null ? null : (elapsed - group.userData.recoveredAt) / 1.8 });
     if (group.userData.renderedStatus !== survivor.player.status) {
       survivor.root.traverse(object => {
-        if (!object.material?.color) return;
+        if (!object.material?.color || object.material === survivor.led) return;
         object.material.userData.clothColor ||= object.material.color.clone();
         object.material.color.copy(object.material.userData.clothColor).multiplyScalar(eliminated(survivor.player) ? .5 : 1);
       });
@@ -636,7 +636,7 @@ class ArenaStage {
     const profiles = window.BattleWorld.resolve(this.payload.game, this.payload.events).regionProfiles;
     const names = Object.fromEntries(Object.entries(profiles).map(([key, value]) => [key, value.name]));
     marker.textContent = `${region} · ${names[region]}`; this.labelLayer.append(marker);
-    this.regionLabels ||= []; this.regionLabels.push({ element: marker, position: position.clone().add(new THREE.Vector3(0, .04, -1.8)) });
+    this.regionLabels ||= []; this.regionLabels.push({ element: marker, position: position.clone().add(new THREE.Vector3(0, .04, 1.56)) });
   }
 
   addCooperativeBeacon(position, events) {
@@ -1249,7 +1249,7 @@ class ArenaStage {
     const width = Math.max(1, this.host.clientWidth);
     const height = Math.max(1, this.host.clientHeight);
     if (width <= 720 && !this.mobileCameraApplied) {
-      const multiplier = this.mode === 'werewolf' ? 1.48 : this.mode === 'turing' ? 1.16 : .96;
+      const multiplier = this.mode === 'werewolf' ? 1.48 : this.mode === 'turing' ? 1.16 : 1.09;
       this.cameraState.distance *= multiplier;
       this.cameraDefault.distance *= multiplier;
       if (this.mode === 'battle') this.cameraState.pitch = this.cameraDefault.pitch = .92;
@@ -1274,7 +1274,7 @@ class ArenaStage {
       const position = new THREE.Vector3();
       object.getWorldPosition(position);
       const player = object.userData.player;
-      position.y += this.mode === 'battle' && !alive(player) ? .6 : offset;
+      position.y += this.mode === 'battle' && !alive(player) ? 1.22 : offset;
       position.project(this.camera);
       const visible = object.visible && position.z > -1 && position.z < 1 && Math.abs(position.x) < 1.08 && Math.abs(position.y) < 1.08;
       const labelMargin = element.classList.contains('active') && width <= 720 ? 54 : 18;
@@ -1367,7 +1367,7 @@ class ArenaStage {
       this.scene.children.filter((item) => item.userData.particles).forEach((points) => {
         points.rotation.y = elapsed * 0.012;
       });
-      this.forest?.foliage.forEach(({ tree, phase }) => { tree.rotation.z = Math.sin(elapsed * .65 + phase) * .006; });
+      if (this.forest) swayForest(this.forest, elapsed);
     }
     if (this.cameraFocus || this.positionTweens.length || elapsed - this.lastLabelUpdate >= 0.05) {
       this.updateLabels();
